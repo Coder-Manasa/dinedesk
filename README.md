@@ -1,5 +1,5 @@
 # DineDesk — Saffron & Tandoor
-
+demo link: https://dinedesk-six.vercel.app
 A full-stack restaurant ordering, table reservation, floor plan management, and kitchen display platform connecting diners, kitchen staff, and administrators in one cohesive application.
 
 Built with **React + Vite**, **Tailwind CSS v4**, **Node.js + Express**, **PostgreSQL (Drizzle ORM)**, and **Firebase Authentication**.
