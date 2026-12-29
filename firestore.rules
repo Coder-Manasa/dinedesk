@@ -1,0 +1,321 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Global Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'manasakm549@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidZone(zone) {
+      return zone in ['Courtyard', 'Main Dining', 'Tandoor Counter'];
+    }
+
+    function isValidServiceMode(mode) {
+      return mode in ['Dine-In', 'Pickup', 'Delivery'];
+    }
+
+    function isValidSpice(spice) {
+      return spice in ['Mild', 'Medium', 'Hot', 'Sweet'];
+    }
+
+    function isValidStation(station) {
+      return station in ['Tandoor & Grill', 'Curry & Handi', 'Mithai'];
+    }
+
+    // ---- Standalone Entity Validators (called on create & update) ----
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'grantedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'grantedAt']) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.grantedAt is timestamp;
+    }
+
+    function isValidDish(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'shortName', 'description', 'shortDescription',
+          'category', 'price', 'spice', 'prepMinutes', 'dietLabel',
+          'dietTags', 'station', 'image', 'available', 'ordersToday', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'shortName', 'description', 'shortDescription',
+          'category', 'price', 'spice', 'prepMinutes', 'dietLabel',
+          'dietTags', 'station', 'image', 'available', 'ordersToday', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.shortName is string && data.shortName.size() >= 1 && data.shortName.size() <= 80 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 500 &&
+        data.shortDescription is string && data.shortDescription.size() >= 1 && data.shortDescription.size() <= 120 &&
+        data.category in ['Tandoor Starters', 'Curries & Biryani', 'Mithai'] &&
+        data.price is number && data.price > 0 && data.price <= 50000 &&
+        isValidSpice(data.spice) &&
+        data.prepMinutes is number && data.prepMinutes >= 1 && data.prepMinutes <= 180 &&
+        data.dietLabel is string && data.dietLabel.size() >= 1 && data.dietLabel.size() <= 40 &&
+        data.dietTags is list && data.dietTags.size() <= 5 &&
+        (data.dietTags.size() == 0 || data.dietTags[0] is string) &&
+        isValidStation(data.station) &&
+        data.image is string && data.image.size() >= 1 && data.image.size() <= 300 && data.image.matches('^(/|https://).*') &&
+        data.available is bool &&
+        data.ordersToday is number && data.ordersToday >= 0 && data.ordersToday <= 100000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTable(data) {
+      return data.keys().hasAll(['id', 'name', 'zone', 'seats', 'status', 'meta', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'name', 'zone', 'seats', 'status',
+          'ticketId', 'server', 'elapsed', 'amount', 'meta', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+        isValidZone(data.zone) &&
+        data.seats is number && data.seats >= 1 && data.seats <= 24 &&
+        data.status in ['Available', 'Occupied', 'Reserved', 'Check Dropped', 'Rush'] &&
+        (!('ticketId' in data) || (data.ticketId is string && data.ticketId.size() <= 32)) &&
+        (!('server' in data) || (data.server is string && data.server.size() <= 60)) &&
+        (!('elapsed' in data) || (data.elapsed is string && data.elapsed.size() <= 32)) &&
+        (!('amount' in data) || (data.amount is number && data.amount >= 0 && data.amount <= 500000)) &&
+        data.meta is string && data.meta.size() >= 1 && data.meta.size() <= 200 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ticketId', 'invoiceId', 'dateLabel', 'timeLabel',
+          'serviceMode', 'locationLabel', 'tableName', 'zone', 'zoneOrMeta',
+          'elapsed', 'kdsPriority', 'kdsStatusLabel', 'started', 'bumped',
+          'paymentMethod', 'paymentStatus', 'subtotal', 'gst', 'tip', 'tipRate',
+          'total', 'gstin', 'estReadyMin', 'estPlatingTime', 'estServedTime',
+          'note', 'items', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'ticketId', 'invoiceId', 'dateLabel', 'timeLabel',
+          'serviceMode', 'locationLabel', 'tableName', 'zone', 'zoneOrMeta',
+          'serverName', 'elapsed', 'kdsPriority', 'kdsStatusLabel', 'started', 'bumped',
+          'paymentMethod', 'paymentStatus', 'subtotal', 'gst', 'tip', 'tipRate',
+          'total', 'gstin', 'estReadyMin', 'estPlatingTime', 'estServedTime',
+          'note', 'items', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ticketId is string && data.ticketId.size() >= 1 && data.ticketId.size() <= 32 &&
+        data.invoiceId is string && data.invoiceId.size() >= 1 && data.invoiceId.size() <= 32 &&
+        data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 40 &&
+        data.timeLabel is string && data.timeLabel.size() >= 1 && data.timeLabel.size() <= 32 &&
+        isValidServiceMode(data.serviceMode) &&
+        data.locationLabel is string && data.locationLabel.size() >= 1 && data.locationLabel.size() <= 60 &&
+        data.tableName is string && data.tableName.size() >= 1 && data.tableName.size() <= 40 &&
+        isValidZone(data.zone) &&
+        data.zoneOrMeta is string && data.zoneOrMeta.size() >= 1 && data.zoneOrMeta.size() <= 120 &&
+        (!('serverName' in data) || (data.serverName is string && data.serverName.size() <= 60)) &&
+        data.elapsed is string && data.elapsed.size() >= 1 && data.elapsed.size() <= 32 &&
+        data.kdsPriority in ['normal', 'rush', 'new'] &&
+        data.kdsStatusLabel is string && data.kdsStatusLabel.size() >= 1 && data.kdsStatusLabel.size() <= 40 &&
+        data.started is bool &&
+        data.bumped is bool &&
+        data.paymentMethod is string && data.paymentMethod.size() >= 1 && data.paymentMethod.size() <= 40 &&
+        data.paymentStatus in ['Paid', 'Pending'] &&
+        data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 500000 &&
+        data.gst is number && data.gst >= 0 && data.gst <= 200000 &&
+        data.tip is number && data.tip >= 0 && data.tip <= 200000 &&
+        data.tipRate is number && data.tipRate >= 0 && data.tipRate <= 0.5 &&
+        data.total is number && data.total >= 0 && data.total <= 900000 &&
+        data.total == data.subtotal + data.gst + data.tip &&
+        data.gstin is string && data.gstin.size() >= 1 && data.gstin.size() <= 32 &&
+        data.estReadyMin is number && data.estReadyMin >= 1 && data.estReadyMin <= 180 &&
+        data.estPlatingTime is string && data.estPlatingTime.size() >= 1 && data.estPlatingTime.size() <= 32 &&
+        data.estServedTime is string && data.estServedTime.size() >= 1 && data.estServedTime.size() <= 32 &&
+        data.note is string && data.note.size() <= 240 &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 20 &&
+        data.items[0] is map &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReservation(data) {
+      return data.keys().hasAll([
+          'ownerId', 'guestName', 'phone', 'partySize', 'date', 'time',
+          'zone', 'assignedTable', 'note', 'seated', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'guestName', 'phone', 'partySize', 'date', 'time',
+          'zone', 'assignedTable', 'note', 'seated', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.guestName is string && data.guestName.size() >= 1 && data.guestName.size() <= 80 &&
+        data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 30 &&
+        data.partySize is number && data.partySize >= 1 && data.partySize <= 20 &&
+        data.date is string && data.date.size() >= 1 && data.date.size() <= 40 &&
+        data.time is string && data.time.size() >= 1 && data.time.size() <= 24 &&
+        isValidZone(data.zone) &&
+        data.assignedTable is string && data.assignedTable.size() <= 16 &&
+        data.note is string && data.note.size() <= 240 &&
+        data.seated is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStaffMember(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'initials', 'role', 'department',
+          'zone', 'shift', 'status', 'avatarTone', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'initials', 'role', 'department',
+          'zone', 'tablesLabel', 'shift', 'status', 'avatarTone', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 4 &&
+        data.role is string && data.role.size() >= 1 && data.role.size() <= 60 &&
+        data.department in ['Dining Room', 'Kitchen'] &&
+        data.zone is string && data.zone.size() >= 1 && data.zone.size() <= 60 &&
+        (!('tablesLabel' in data) || (data.tablesLabel is string && data.tablesLabel.size() <= 60)) &&
+        data.shift is string && data.shift.size() >= 1 && data.shift.size() <= 40 &&
+        data.status in ['On Shift', 'On Break'] &&
+        data.avatarTone in ['primary', 'container', 'surface'] &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBillingSettings(data) {
+      return data.keys().hasAll(['currency', 'gstRate', 'defaultTipRate', 'updatedAt']) &&
+        data.keys().hasOnly(['currency', 'gstRate', 'defaultTipRate', 'updatedAt']) &&
+        data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 20 &&
+        data.gstRate is number && data.gstRate >= 0 && data.gstRate <= 0.3 &&
+        data.defaultTipRate is number && data.defaultTipRate >= 0 && data.defaultTipRate <= 0.3 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSeedState(data) {
+      return data.keys().hasAll(['seeded', 'seededBy', 'seededAt']) &&
+        data.keys().hasOnly(['seeded', 'seededBy', 'seededAt']) &&
+        data.seeded is bool && data.seeded == true &&
+        isValidId(data.seededBy) &&
+        data.seededAt is timestamp;
+    }
+
+    // ---- Collection Rules ----
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isVerified() && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isValidAdminRecord(incoming()) && isAdmin() && incoming().uid == adminId && incoming().grantedAt == request.time;
+      allow update: if isValidId(adminId) && isValidAdminRecord(incoming()) && isAdmin() && incoming().uid == existing().uid && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'grantedAt']) && incoming().grantedAt == request.time;
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    match /dishes/{dishId} {
+      allow get: if isValidId(dishId);
+      allow list: if true;
+      allow create: if isValidId(dishId) && isValidDish(incoming()) && isAdmin() && incoming().id == dishId && incoming().updatedAt == request.time;
+      allow update: if isValidId(dishId) && isValidDish(incoming()) && isAdmin() && incoming().id == existing().id && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'shortName', 'description', 'shortDescription', 'category', 'price', 'spice', 'prepMinutes', 'dietLabel', 'dietTags', 'station', 'image', 'available', 'ordersToday', 'updatedAt']);
+      allow delete: if isValidId(dishId) && isAdmin();
+    }
+
+    match /tables/{tableId} {
+      allow get: if isValidId(tableId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(tableId) && isValidTable(incoming()) && isAdmin() && incoming().id == tableId && incoming().updatedAt == request.time;
+      allow update: if isValidId(tableId) && isValidTable(incoming()) && isAdmin() && incoming().id == existing().id && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'zone', 'seats', 'status', 'ticketId', 'server', 'elapsed', 'amount', 'meta', 'updatedAt']);
+      allow delete: if isValidId(tableId) && isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(orderId) &&
+        isVerified() &&
+        isValidOrder(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().paymentStatus == 'Pending' &&
+        incoming().started == false &&
+        incoming().bumped == false;
+      allow update: if isValidId(orderId) &&
+        isVerified() &&
+        isValidOrder(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['kdsStatusLabel', 'kdsPriority', 'started', 'bumped', 'items', 'paymentStatus', 'paymentMethod', 'elapsed', 'updatedAt'])) ||
+          (existing().ownerId == request.auth.uid && existing().paymentStatus == 'Pending' && incoming().paymentStatus == 'Paid' && incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'paymentMethod', 'updatedAt']))
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    match /reservations/{reservationId} {
+      allow get: if isValidId(reservationId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(reservationId) &&
+        isVerified() &&
+        isValidReservation(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().seated == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(reservationId) &&
+        isVerified() &&
+        isValidReservation(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['seated', 'assignedTable', 'zone', 'note', 'updatedAt'])) ||
+          (existing().ownerId == request.auth.uid && existing().seated == false && incoming().seated == false && incoming().diff(existing()).affectedKeys().hasOnly(['partySize', 'date', 'time', 'zone', 'note', 'updatedAt']))
+        );
+      allow delete: if isValidId(reservationId) && (isAdmin() || (isVerified() && existing().ownerId == request.auth.uid && existing().seated == false));
+    }
+
+    match /staff/{staffId} {
+      allow get: if isValidId(staffId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(staffId) && isValidStaffMember(incoming()) && isAdmin() && incoming().id == staffId && incoming().updatedAt == request.time;
+      allow update: if isValidId(staffId) && isValidStaffMember(incoming()) && isAdmin() && incoming().id == existing().id && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'initials', 'role', 'department', 'zone', 'tablesLabel', 'shift', 'status', 'avatarTone', 'updatedAt']);
+      allow delete: if isValidId(staffId) && isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'billing';
+      allow list: if false;
+      allow create: if isValidId(settingId) && settingId == 'billing' && isValidBillingSettings(incoming()) && isAdmin() && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && settingId == 'billing' && isValidBillingSettings(incoming()) && isAdmin() && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['currency', 'gstRate', 'defaultTipRate', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /meta/{metaId} {
+      allow get: if isValidId(metaId) && isAdmin();
+      allow list: if false;
+      allow create: if isValidId(metaId) && metaId == 'seedState' && isValidSeedState(incoming()) && isAdmin() && incoming().seededBy == request.auth.uid && incoming().seededAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

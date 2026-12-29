@@ -1,0 +1,569 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "Admin Record",
+      "description": "Trusted role record granting restaurant administrator and kitchen operations access.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display label for the administrator."
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "displayName", "grantedAt"]
+    },
+    "Dish": {
+      "title": "Menu Dish",
+      "description": "Public restaurant catalog item displayed on the DineDesk digital menu.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "shortName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "shortDescription": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Tandoor Starters", "Curries & Biryani", "Mithai"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "spice": {
+          "type": "string",
+          "enum": ["Mild", "Medium", "Hot", "Sweet"]
+        },
+        "prepMinutes": {
+          "type": "number"
+        },
+        "dietLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "dietTags": {
+          "type": "array",
+          "description": "Bounded list (max 5) of dietary tags."
+        },
+        "station": {
+          "type": "string",
+          "enum": ["Tandoor & Grill", "Curry & Handi", "Mithai"]
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "pattern": "^(/|https://)"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "ordersToday": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "shortName",
+        "description",
+        "shortDescription",
+        "category",
+        "price",
+        "spice",
+        "prepMinutes",
+        "dietLabel",
+        "dietTags",
+        "station",
+        "image",
+        "available",
+        "ordersToday",
+        "updatedAt"
+      ]
+    },
+    "DiningTable": {
+      "title": "Dining Table",
+      "description": "Operational dining room table status used by staff and administrators.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "zone": {
+          "type": "string",
+          "enum": ["Courtyard", "Main Dining", "Tandoor Counter"]
+        },
+        "seats": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Available", "Occupied", "Reserved", "Check Dropped", "Rush"]
+        },
+        "ticketId": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "server": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "elapsed": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "amount": {
+          "type": "number"
+        },
+        "meta": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "zone", "seats", "status", "meta", "updatedAt"]
+    },
+    "Order": {
+      "title": "Restaurant Order & Kitchen Ticket",
+      "description": "Unified customer order receipt and kitchen display ticket scoped to its owner and administrators.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticketId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "invoiceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "dateLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "timeLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "serviceMode": {
+          "type": "string",
+          "enum": ["Dine-In", "Pickup", "Delivery"]
+        },
+        "locationLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "tableName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "zone": {
+          "type": "string",
+          "enum": ["Courtyard", "Main Dining", "Tandoor Counter"]
+        },
+        "zoneOrMeta": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "serverName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "elapsed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "kdsPriority": {
+          "type": "string",
+          "enum": ["normal", "rush", "new"]
+        },
+        "kdsStatusLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "started": {
+          "type": "boolean"
+        },
+        "bumped": {
+          "type": "boolean"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Paid", "Pending"]
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "gst": {
+          "type": "number"
+        },
+        "tip": {
+          "type": "number"
+        },
+        "tipRate": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "gstin": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "estReadyMin": {
+          "type": "number"
+        },
+        "estPlatingTime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "estServedTime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list (1 to 20) of ordered dish line items."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "ticketId",
+        "invoiceId",
+        "dateLabel",
+        "timeLabel",
+        "serviceMode",
+        "locationLabel",
+        "tableName",
+        "zone",
+        "zoneOrMeta",
+        "elapsed",
+        "kdsPriority",
+        "kdsStatusLabel",
+        "started",
+        "bumped",
+        "paymentMethod",
+        "paymentStatus",
+        "subtotal",
+        "gst",
+        "tip",
+        "tipRate",
+        "total",
+        "gstin",
+        "estReadyMin",
+        "estPlatingTime",
+        "estServedTime",
+        "note",
+        "items",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Reservation": {
+      "title": "Table Reservation",
+      "description": "Guest table booking containing personal contact info (PII), strictly scoped to owner and admins.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guestName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 30
+        },
+        "partySize": {
+          "type": "number"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "time": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "zone": {
+          "type": "string",
+          "enum": ["Courtyard", "Main Dining", "Tandoor Counter"]
+        },
+        "assignedTable": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "seated": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "guestName",
+        "phone",
+        "partySize",
+        "date",
+        "time",
+        "zone",
+        "assignedTable",
+        "note",
+        "seated",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffMember": {
+      "title": "Staff Member",
+      "description": "Shift schedule and floor zone assignment managed by restaurant administrators.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "initials": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "department": {
+          "type": "string",
+          "enum": ["Dining Room", "Kitchen"]
+        },
+        "zone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "tablesLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "shift": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["On Shift", "On Break"]
+        },
+        "avatarTone": {
+          "type": "string",
+          "enum": ["primary", "container", "surface"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "initials",
+        "role",
+        "department",
+        "zone",
+        "shift",
+        "status",
+        "avatarTone",
+        "updatedAt"
+      ]
+    },
+    "BillingSettings": {
+      "title": "Billing Settings",
+      "description": "Public restaurant tax and default tip rates managed by administrators.",
+      "type": "object",
+      "properties": {
+        "currency": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "gstRate": {
+          "type": "number"
+        },
+        "defaultTipRate": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["currency", "gstRate", "defaultTipRate", "updatedAt"]
+    },
+    "SeedState": {
+      "title": "Seed State Sentinel",
+      "description": "One-time flag preventing repeated demo dataset seeding.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean"
+        },
+        "seededBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seededAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seeded", "seededBy", "seededAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator lookup records keyed by Firebase Auth UID."
+    },
+    "/dishes/{dishId}": {
+      "schema": { "$ref": "#/entities/Dish" },
+      "description": "Public menu catalog readable by all guests and editable only by admins."
+    },
+    "/tables/{tableId}": {
+      "schema": { "$ref": "#/entities/DiningTable" },
+      "description": "Dining room floor plan status managed by administrators."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders and kitchen tickets scoped to ownerId and administrators."
+    },
+    "/reservations/{reservationId}": {
+      "schema": { "$ref": "#/entities/Reservation" },
+      "description": "Guest table reservations containing PII, scoped to ownerId and administrators."
+    },
+    "/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Restaurant shift roster managed by administrators."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BillingSettings" },
+      "description": "Restaurant billing defaults (single doc: billing)."
+    },
+    "/meta/{metaId}": {
+      "schema": { "$ref": "#/entities/SeedState" },
+      "description": "One-time operational sentinel documents (single doc: seedState)."
+    }
+  }
+}

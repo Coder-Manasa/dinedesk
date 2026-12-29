@@ -1,0 +1,6 @@
+{
+  "name": "DineDesk — Saffron & Tandoor",
+  "description": "Unified restaurant ordering, reservations, live order tracking, split check payments, kitchen display system, floor management, menu pricing, staff scheduling, and sales analytics for Saffron & Tandoor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
